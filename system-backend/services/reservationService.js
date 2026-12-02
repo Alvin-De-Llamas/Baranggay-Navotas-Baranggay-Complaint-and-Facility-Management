@@ -1,0 +1,121 @@
+import pool, { query } from "../config/db.js";
+import { HttpError } from "../utils/errors.js";
+import { refNo, hhmm, todayStr, DATE_RE, TIME_RE, PHONE_RE, isRealDate } from "../utils/format.js";
+import { notify, notifyRole } from "./notificationService.js";
+
+const SELECT = "SELECT r.*, f.name AS facility_name FROM reservations r JOIN facilities f ON f.id = r.facility_id";
+// A slot is taken while the request is still alive.
+const ACTIVE = "('Pending','Approved','Scheduled','Picked up')";
+
+export const dto = (r) => ({
+  id: r.id,
+  reference: refNo("RSV", r.id),
+  resident: { name: r.resident_name, contactNumber: r.contact_number },
+  facilityId: r.facility_id,
+  facilityName: r.facility_name,
+  date: r.date,
+  startTime: hhmm(r.start_time),
+  endTime: hhmm(r.end_time),
+  purpose: r.purpose,
+  status: r.status,
+  scheduledFor: r.scheduled_at,
+  rejectReason: r.reject_reason,
+  createdAt: r.created_at,
+});
+
+// Same rules and messages as the reservation form in the frontend.
+export async function validate(data) {
+  const e = {};
+  const name = String(data.residentName ?? "").trim();
+  const phone = String(data.contactNumber ?? "").replace(/[\s-]/g, "");
+  const purpose = String(data.purpose ?? "").trim();
+
+  if (!name) e.residentName = "Full name is required.";
+  if (!PHONE_RE.test(phone)) e.contactNumber = "Enter a valid mobile number (e.g. 09171234567).";
+
+  if (!data.facilityId) e.facilityId = "Please choose a facility.";
+  else {
+    const [f] = await query("SELECT id FROM facilities WHERE id = ?", [String(data.facilityId)]);
+    if (!f) e.facilityId = "Selected facility does not exist.";
+  }
+
+  if (!data.date) e.date = "Date is required.";
+  else if (!DATE_RE.test(data.date) || !isRealDate(data.date)) e.date = "Date format must be YYYY-MM-DD.";
+  else if (data.date < todayStr()) e.date = "Date cannot be in the past.";
+
+  if (!data.startTime) e.startTime = "Start time is required.";
+  else if (!TIME_RE.test(data.startTime)) e.startTime = "Start time format must be HH:MM.";
+
+  if (!data.endTime) e.endTime = "End time is required.";
+  else if (!TIME_RE.test(data.endTime)) e.endTime = "End time format must be HH:MM.";
+  else if (!e.startTime && data.endTime <= data.startTime) e.endTime = "End time must be later than start time.";
+
+  if (purpose.length < 10) e.purpose = "Please describe the purpose (at least 10 characters).";
+  if (purpose.length > 500) e.purpose = "Purpose is too long (max 500 characters).";
+  return e;
+}
+
+// A resident asks for a facility.
+export async function create(user, input) {
+  // if the form did not send the name or number, use the ones from the account
+  const data = {
+    ...input,
+    residentName: String(input.residentName ?? "").trim() || user.name,
+    contactNumber: String(input.contactNumber ?? "").trim() || user.mobile,
+  };
+  const errors = await validate(data);
+  if (Object.keys(errors).length) throw new HttpError(400, "Please fix the highlighted fields.", errors);
+
+  const conn = await pool.getConnection();
+  let id;
+  try {
+    await conn.beginTransaction();
+    // lock the facility row so two people cannot book the same slot at the same moment
+    const [[fac]] = await conn.query("SELECT id, name, exclusive FROM facilities WHERE id = ? FOR UPDATE", [data.facilityId]);
+    if (fac.exclusive) {
+      const [clash] = await conn.query(
+        `SELECT id FROM reservations WHERE facility_id = ? AND date = ? AND status IN ${ACTIVE}
+         AND ? < end_time AND ? > start_time LIMIT 1`,
+        [data.facilityId, data.date, data.startTime, data.endTime]
+      );
+      if (clash.length) {
+        throw new HttpError(409, "That facility is already requested or reserved for the selected date and time. Please choose another schedule.", { date: "Schedule not available." });
+      }
+    }
+    const [r] = await conn.query(
+      `INSERT INTO reservations (user_id, facility_id, resident_name, contact_number, date, start_time, end_time, purpose, status)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Pending')`,
+      [user.id, data.facilityId, data.residentName.trim(), data.contactNumber.replace(/[\s-]/g, ""), data.date, data.startTime, data.endTime, data.purpose.trim()]
+    );
+    id = r.insertId;
+    await conn.commit();
+  } catch (err) {
+    await conn.rollback();
+    throw err;
+  } finally {
+    conn.release();
+  }
+
+  const row = await getRow(id);
+  await notifyRole("admin", "info", "New reservation request", `${row.resident_name} requested ${row.facility_name} on ${row.date}.`);
+  await notify(user.id, "info", "Request submitted", `${refNo("RSV", id)} · ${row.facility_name} is waiting for approval.`);
+  return dto(row);
+}
+
+async function getRow(id) {
+  const [row] = await query(SELECT + " WHERE r.id = ?", [id]);
+  if (!row) throw new HttpError(404, "Reservation not found.");
+  return row;
+}
+
+export async function listMine(userId) {
+  return (await query(SELECT + " WHERE r.user_id = ? ORDER BY r.id DESC", [userId])).map(dto);
+}
+
+// owner or admin only (others get "not found" so they cannot guess ids)
+export async function getById(id, user) {
+  const [row] = await query(SELECT + " WHERE r.id = ?", [id]);
+  if (!row || (user.role !== "admin" && row.user_id !== user.id)) throw new HttpError(404, "Reservation not found.");
+  return dto(row);
+}
+

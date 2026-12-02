@@ -12,6 +12,7 @@ import AuthPage from "./pages/AuthPage";
 
 import ResidentPortal from "./pages/resident/ResidentPortal";
 import ResidentDashboard from "./pages/resident/Dashboard";
+import Reserve from "./pages/resident/Reserve";
 import ResidentHistory from "./pages/resident/History";
 
 import AdminPortal from "./pages/admin/AdminPortal";
@@ -45,6 +46,7 @@ export default function App() {
       {/* resident portal */}
       <Route path="/resident" element={<ResidentPortal />}>
         <Route index element={<ResidentDashboard />} />
+        <Route path="reserve" element={<Reserve />} />
         <Route path="history" element={<ResidentHistory />} />
       </Route>
 
