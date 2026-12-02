@@ -30,6 +30,12 @@ export default function Dispatches() {
   const [busy, setBusy] = useState(null);
   const current = reporting && dis.find((d) => d.id === reporting);
 
+  const doAccept = async (d) => {
+    setBusy(d.id);
+    try { await accept(d.id); toast.success("Dispatch accepted", `${d.ref} - the admin was notified`); }
+    catch (e) { toast.error("Action failed", e.message); }
+    finally { setBusy(null); }
+  };
 
   return (
     <section className="view">
@@ -44,6 +50,7 @@ export default function Dispatches() {
             <div className="rh"><div><b>{d.ref}</b> - {d.cat}</div><Pill status={d.status} /></div>
             <KeyValue rows={[["House", d.house], ["Concern", d.desc], ["Dispatched", d.from], ["Photo", <PhotoLink key="p" dispatch={d} />]]} />
             <div className="acts">
+              {d.status === "New" && <Bt kind="okb" onClick={() => doAccept(d)}>{busy === d.id ? "Accepting..." : "Accept dispatch"}</Bt>}
             </div>
           </div>
         ))}
