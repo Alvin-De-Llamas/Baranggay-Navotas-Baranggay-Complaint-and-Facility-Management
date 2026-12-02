@@ -13,9 +13,7 @@ import AuthPage from "./pages/AuthPage";
 import ResidentPortal from "./pages/resident/ResidentPortal";
 import ResidentDashboard from "./pages/resident/Dashboard";
 import Reserve from "./pages/resident/Reserve";
-
 import Complaint from "./pages/resident/Complaint";
-
 import ResidentNotifications from "./pages/resident/Notifications";
 import ResidentHistory from "./pages/resident/History";
 
@@ -23,6 +21,7 @@ import AdminPortal from "./pages/admin/AdminPortal";
 import AdminDashboard from "./pages/admin/Dashboard";
 import Accounts from "./pages/admin/Accounts";
 import Reservations from "./pages/admin/Reservations";
+import Complaints from "./pages/admin/Complaints";
 import Notify from "./pages/admin/Notify";
 import Analytics from "./pages/admin/Analytics";
 
@@ -52,10 +51,7 @@ export default function App() {
       <Route path="/resident" element={<ResidentPortal />}>
         <Route index element={<ResidentDashboard />} />
         <Route path="reserve" element={<Reserve />} />
-          
-
         <Route path="complaint" element={<Complaint />} />
-
         <Route path="notifications" element={<ResidentNotifications />} />
         <Route path="history" element={<ResidentHistory />} />
       </Route>
@@ -65,6 +61,7 @@ export default function App() {
         <Route index element={<AdminDashboard />} />
         <Route path="accounts" element={<Accounts />} />
         <Route path="reservations" element={<Reservations />} />
+        <Route path="complaints" element={<Complaints />} />
         <Route path="notify" element={<Notify />} />
         <Route path="analytics" element={<Analytics />} />
       </Route>

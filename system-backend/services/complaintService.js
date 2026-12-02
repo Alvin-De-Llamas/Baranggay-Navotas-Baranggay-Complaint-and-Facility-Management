@@ -79,3 +79,31 @@ export async function photoPath(id, user) {
   return safePath(PHOTO_DIR, c.photo);
 }
 
+// ---------------- admin ----------------
+export async function listAll(status) {
+  const rows = await query(SELECT + (status ? " WHERE c.status IN (?)" : "") + " ORDER BY c.id DESC", status ? [status.split(",")] : []);
+  return rows.map(dto);
+}
+
+async function decide(id, set, params, notice, tanodNotice) {
+  const r = await query(`UPDATE complaints SET ${set} WHERE id = ? AND status = 'Pending'`, [...params, id]);
+  if (!r.affectedRows) {
+    const [x] = await query("SELECT status FROM complaints WHERE id = ?", [id]);
+    if (!x) throw new HttpError(404, "Complaint not found.");
+    throw new HttpError(409, `This complaint is already "${x.status}".`);
+  }
+  const c = await getRow(id);
+  await notify(c.user_id, notice[0], notice[1], `${refNo("CMP", id)} · ${notice[2]}`);
+  if (tanodNotice) await notify(c.tanod_id, "warning", "New dispatch", `${refNo("CMP", id)} · ${c.category} at House no. ${c.house}. Please respond.`);
+  return dto(c);
+}
+
+export const resolve = (id) =>
+  decide(id, "status = 'Resolved'", [], ["success", "Complaint resolved", "The barangay resolved your complaint."]);
+
+export function reject(id, reason) {
+  const why = String(reason ?? "").trim();
+  if (!why) throw new HttpError(400, "Choose or enter a reason.", { reason: "A reason is required." });
+  return decide(id, "status = 'Rejected', reject_reason = ?", [why.slice(0, 255)], ["error", "Complaint rejected", why.slice(0, 255)]);
+}
+
