@@ -132,3 +132,32 @@ export async function accept(id, tanodId) {
   return dispatchDto(c);
 }
 
+// The tanod's report for a dispatch. Creates the incident report and sends the complaint back to the admin.
+export async function submitReport(id, tanodId, body) {
+  const e = {};
+  const details = String(body.findings ?? "").trim();
+  const action = String(body.action ?? "").trim();
+  const outcome = String(body.outcome ?? "");
+  const time = String(body.arrivalTime ?? "") || nowHHMM();
+  if (!details) e.findings = "Describe what you found.";
+  if (!action) e.action = "Enter the action you took.";
+  if (details.length > 1000) e.findings = "Too long (max 1000 characters).";
+  if (action.length > 1000) e.action = "Too long (max 1000 characters).";
+  if (!OUTCOMES.includes(outcome)) e.outcome = "Choose an outcome.";
+  if (!TIME_RE.test(time)) e.arrivalTime = "Enter a valid time.";
+  if (Object.keys(e).length) throw new HttpError(400, "Please fix the highlighted fields.", e);
+
+  const r = await query(
+    "UPDATE complaints SET dispatch_status = 'Reported', status = 'Report submitted' WHERE id = ? AND tanod_id = ? AND dispatch_status = 'Accepted'",
+    [id, tanodId]
+  );
+  if (!r.affectedRows) throw new HttpError(409, "Accept the dispatch first. You can only report once.");
+  const c = await getRow(id);
+  const ins = await query(
+    `INSERT INTO incident_reports (complaint_id, tanod_id, type, house, incident_time, details, action, outcome, source, status)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Dispatch', 'Submitted')`,
+    [id, tanodId, c.category, c.house, `${todayStr()} ${time}:00`, details, action, outcome]
+  );
+  await notifyRole("admin", "info", "Incident report submitted", `${refNo("INC", ins.insertId)} by ${c.tanod_name} is waiting for review.`);
+  return { reference: refNo("INC", ins.insertId), status: "Submitted", outcome };
+}
