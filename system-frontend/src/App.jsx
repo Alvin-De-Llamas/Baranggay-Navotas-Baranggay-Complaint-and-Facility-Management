@@ -28,6 +28,8 @@ import Analytics from "./pages/admin/Analytics";
 import TanodPortal from "./pages/tanod/TanodPortal";
 import TanodDashboard from "./pages/tanod/Dashboard";
 import Dispatches from "./pages/tanod/Dispatches";
+import NotifyIncident from "./pages/tanod/NotifyIncident";
+import TanodHistory from "./pages/tanod/History";
 
 export default function App() {
   return (
@@ -71,6 +73,8 @@ export default function App() {
       <Route path="/tanod" element={<TanodPortal />}>
         <Route index element={<TanodDashboard />} />
         <Route path="dispatches" element={<Dispatches />} />
+        <Route path="incident" element={<NotifyIncident />} />
+        <Route path="history" element={<TanodHistory />} />
       </Route>
     </Routes>
         )}
