@@ -120,3 +120,15 @@ export async function listDispatches(tanodId) {
   return rows.map(dispatchDto);
 }
 
+export async function accept(id, tanodId) {
+  const r = await query(
+    "UPDATE complaints SET dispatch_status = 'Accepted' WHERE id = ? AND tanod_id = ? AND dispatch_status = 'New'",
+    [id, tanodId]
+  );
+  if (!r.affectedRows) throw new HttpError(409, "This dispatch cannot be accepted (it was already accepted or is not yours).");
+  const c = await getRow(id);
+  await notifyRole("admin", "info", "Dispatch accepted", `${c.tanod_name} accepted ${refNo("CMP", id)}.`);
+  await notify(c.user_id, "info", "A tanod is responding", `${refNo("CMP", id)} · ${c.tanod_name} accepted your complaint.`);
+  return dispatchDto(c);
+}
+
