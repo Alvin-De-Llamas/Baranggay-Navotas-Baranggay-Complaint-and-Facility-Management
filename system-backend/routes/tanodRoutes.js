@@ -3,6 +3,7 @@ import * as c from "../controllers/tanodController.js";
 
 const router = Router();
 
+router.get("/dispatches", c.dispatches);
 router.patch("/duty", c.duty); // { onDuty: true | false }
 
 export default router;

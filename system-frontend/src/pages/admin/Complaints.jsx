@@ -33,9 +33,14 @@ function EvaluateModal({ complaint, tanods, onClose, onDispatch, onResolve, onRe
       <h3>Evaluate {complaint.ref}</h3>
       {photo?.type?.startsWith("image/") ? <img src={photo.url} alt="Complaint proof" style={{ width: "100%", maxHeight: 220, objectFit: "cover", borderRadius: 12 }} /> : <div className="idimg" style={{ height: 120 }}>{complaint.hasPhoto ? "Loading photo..." : "No photo attached"}</div>}
       <KeyValue rows={[["Resident", complaint.who], ["House", complaint.house], ["Category", complaint.cat], ["Concern", complaint.desc]]} />
+      <label htmlFor="tn">Assign a tanod</label>
+      <select id="tn" value={tanodId} onChange={(e) => setTanodId(e.target.value)} disabled={!tanods.length}>
+        {tanods.length ? tanods.map((t) => <option key={t.id} value={t.id}>{t.name}{t.onDuty ? "" : " (off duty)"}</option>) : <option value="">No tanod available</option>}
+      </select>
       <div className="acts" style={{ justifyContent: "flex-end", marginTop: 18 }}>
         <button className="bt no" onClick={onReject}>Reject</button>
         <button className="bt ghost" onClick={onResolve}>Resolve without tanod</button>
+        <button className="bt okb" onClick={() => onDispatch(Number(tanodId))} disabled={!tanodId}>Dispatch tanod</button>
       </div>
     </Modal>
   );
@@ -80,6 +85,7 @@ export default function Complaints() {
 
       {modal?.type === "evaluate" && current && (
         <EvaluateModal complaint={current} tanods={tanods} onClose={() => setModal(null)}
+          onDispatch={(tanodId) => run(() => dispatchComplaint(current.id, tanodId), ["Tanod dispatched", `${current.ref} dispatched`])}
           onResolve={() => run(() => resolveComplaint(current.id), ["Complaint resolved", "The resident was notified"])}
           onReject={() => setModal({ type: "reject", id: current.id })} />
       )}

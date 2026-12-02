@@ -98,6 +98,13 @@ async function decide(id, set, params, notice, tanodNotice) {
   return dto(c);
 }
 
+export async function dispatch(id, tanodId) {
+  const [t] = await query("SELECT id, name FROM users WHERE id = ? AND role = 'tanod' AND status = 'Approved'", [Number(tanodId) || 0]);
+  if (!t) throw new HttpError(400, "Choose a tanod.", { tanodId: "Select a tanod to dispatch." });
+  return decide(id, "status = 'Dispatched', tanod_id = ?, dispatch_status = 'New', dispatched_at = NOW()", [t.id],
+    ["info", "Tanod dispatched", `${t.name} is on the way.`], true);
+}
+
 export const resolve = (id) =>
   decide(id, "status = 'Resolved'", [], ["success", "Complaint resolved", "The barangay resolved your complaint."]);
 
@@ -105,5 +112,11 @@ export function reject(id, reason) {
   const why = String(reason ?? "").trim();
   if (!why) throw new HttpError(400, "Choose or enter a reason.", { reason: "A reason is required." });
   return decide(id, "status = 'Rejected', reject_reason = ?", [why.slice(0, 255)], ["error", "Complaint rejected", why.slice(0, 255)]);
+}
+
+// ---------------- tanod ----------------
+export async function listDispatches(tanodId) {
+  const rows = await query(SELECT + " WHERE c.tanod_id = ? AND c.dispatch_status IS NOT NULL ORDER BY c.dispatched_at DESC, c.id DESC", [tanodId]);
+  return rows.map(dispatchDto);
 }
 
