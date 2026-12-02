@@ -156,3 +156,12 @@ export function schedule(id, { date, time } = {}) {
 
 export const pickedUp = (id) => move(id, "Scheduled", "status = 'Picked up'", [], null);
 
+export const returned = (id) => move(id, "Picked up", "status = 'Returned'", [], ["success", "Return confirmed", "Thank you for returning it."]);
+
+// reminder only: the status does not change
+export async function notifyReturn(id) {
+  const row = await getRow(id);
+  if (row.status !== "Picked up") throw new HttpError(409, `This reservation is "${row.status}", so there is nothing to return yet.`);
+  await notify(row.user_id, "warning", "Please return the facility", `${refNo("RSV", id)} · ${row.facility_name}`);
+  return dto(row);
+}

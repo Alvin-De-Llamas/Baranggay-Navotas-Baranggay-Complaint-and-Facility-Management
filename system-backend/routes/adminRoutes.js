@@ -17,6 +17,8 @@ router.patch("/reservations/:id/approve", c.approveReservation);
 router.patch("/reservations/:id/reject", c.rejectReservation); // { reason }
 router.patch("/reservations/:id/schedule", c.scheduleReservation); // { date, time }
 router.patch("/reservations/:id/pickup", c.pickupReservation);
+router.post("/reservations/:id/notify-return", c.notifyReturn);
+router.patch("/reservations/:id/return", c.returnReservation);
 
 
 
