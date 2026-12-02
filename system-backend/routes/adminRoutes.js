@@ -21,6 +21,7 @@ router.post("/reservations/:id/notify-return", c.notifyReturn);
 router.patch("/reservations/:id/return", c.returnReservation);
 
 router.get("/complaints", c.listComplaints);
+router.patch("/complaints/:id/dispatch", c.dispatchComplaint); // { tanodId }
 router.patch("/complaints/:id/resolve", c.resolveComplaint);
 router.patch("/complaints/:id/reject", c.rejectComplaint); // { reason }
 

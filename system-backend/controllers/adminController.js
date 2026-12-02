@@ -25,6 +25,7 @@ export const notifyReturn = async (req, res) => res.json(await reservations.noti
 export const returnReservation = async (req, res) => res.json(await reservations.returned(id(req)));
 
 export const listComplaints = async (req, res) => res.json(await complaints.listAll(req.query.status));
+export const dispatchComplaint = async (req, res) => res.json(await complaints.dispatch(id(req), body(req).tanodId));
 export const resolveComplaint = async (req, res) => res.json(await complaints.resolve(id(req)));
 export const rejectComplaint = async (req, res) => res.json(await complaints.reject(id(req), body(req).reason));
 
