@@ -119,3 +119,29 @@ export async function getById(id, user) {
   return dto(row);
 }
 
+export async function listAll(status) {
+  const rows = await query(SELECT + (status ? " WHERE r.status IN (?)" : "") + " ORDER BY r.id DESC", status ? [status.split(",")] : []);
+  return rows.map(dto);
+}
+
+// ---- admin actions. Each one only works from the right status, so it cannot be done twice. ----
+async function move(id, from, set, params, notice) {
+  const r = await query(`UPDATE reservations SET ${set} WHERE id = ? AND status IN (?)`, [...params, id, [].concat(from)]);
+  if (!r.affectedRows) {
+    const [x] = await query("SELECT status FROM reservations WHERE id = ?", [id]);
+    if (!x) throw new HttpError(404, "Reservation not found.");
+    throw new HttpError(409, `This reservation is already "${x.status}".`);
+  }
+  const row = await getRow(id);
+  if (notice) await notify(row.user_id, notice[0], notice[1], `${refNo("RSV", id)} · ${row.facility_name}${notice[2] ? " · " + notice[2] : ""}`);
+  return dto(row);
+}
+
+export const approve = (id) => move(id, "Pending", "status = 'Approved', reject_reason = NULL", [], ["success", "Reservation approved"]);
+
+export function reject(id, reason) {
+  const why = String(reason ?? "").trim();
+  if (!why) throw new HttpError(400, "Choose or enter a reason.", { reason: "A reason is required." });
+  return move(id, "Pending", "status = 'Rejected', reject_reason = ?", [why.slice(0, 255)], ["error", "Reservation rejected", why.slice(0, 255)]);
+}
+

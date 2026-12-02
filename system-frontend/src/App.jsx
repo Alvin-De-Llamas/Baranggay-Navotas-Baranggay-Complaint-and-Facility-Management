@@ -18,6 +18,7 @@ import ResidentHistory from "./pages/resident/History";
 import AdminPortal from "./pages/admin/AdminPortal";
 import AdminDashboard from "./pages/admin/Dashboard";
 import Accounts from "./pages/admin/Accounts";
+import Reservations from "./pages/admin/Reservations";
 import Notify from "./pages/admin/Notify";
 import Analytics from "./pages/admin/Analytics";
 
@@ -54,6 +55,7 @@ export default function App() {
       <Route path="/admin" element={<AdminPortal />}>
         <Route index element={<AdminDashboard />} />
         <Route path="accounts" element={<Accounts />} />
+        <Route path="reservations" element={<Reservations />} />
         <Route path="notify" element={<Notify />} />
         <Route path="analytics" element={<Analytics />} />
       </Route>
