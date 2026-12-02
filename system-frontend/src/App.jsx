@@ -1,0 +1,68 @@
+import { Routes, Route } from "react-router-dom";
+import ToastProvider from "./components/portal/ToastProvider";
+import RouteTransition from "./components/RouteTransition";
+import PublicLayout from "./components/site/PublicLayout";
+import NotFound from "./pages/site/NotFound";
+import Home from "./pages/site/Home";
+import About from "./pages/site/About";
+import Officials from "./pages/site/Officials";
+import Services from "./pages/site/Services";
+import Contact from "./pages/site/Contact";
+import AuthPage from "./pages/AuthPage";
+
+import ResidentPortal from "./pages/resident/ResidentPortal";
+import ResidentDashboard from "./pages/resident/Dashboard";
+import ResidentHistory from "./pages/resident/History";
+
+import AdminPortal from "./pages/admin/AdminPortal";
+import AdminDashboard from "./pages/admin/Dashboard";
+import Accounts from "./pages/admin/Accounts";
+import Notify from "./pages/admin/Notify";
+import Analytics from "./pages/admin/Analytics";
+
+import TanodPortal from "./pages/tanod/TanodPortal";
+import TanodDashboard from "./pages/tanod/Dashboard";
+
+export default function App() {
+  return (
+    <ToastProvider>
+      <RouteTransition>
+        {(location) => (
+    <Routes location={location}>
+      {/* public website */}
+      <Route element={<PublicLayout />}>
+        <Route path="/" element={<Home />} />
+        <Route path="/about" element={<About />} />
+        <Route path="/officials" element={<Officials />} />
+        <Route path="/services" element={<Services />} />
+        <Route path="/contact" element={<Contact />} />
+        <Route path="*" element={<NotFound />} />
+      </Route>
+
+      {/* login + register */}
+      <Route path="/login" element={<AuthPage />} />
+
+      {/* resident portal */}
+      <Route path="/resident" element={<ResidentPortal />}>
+        <Route index element={<ResidentDashboard />} />
+        <Route path="history" element={<ResidentHistory />} />
+      </Route>
+
+      {/* admin portal */}
+      <Route path="/admin" element={<AdminPortal />}>
+        <Route index element={<AdminDashboard />} />
+        <Route path="accounts" element={<Accounts />} />
+        <Route path="notify" element={<Notify />} />
+        <Route path="analytics" element={<Analytics />} />
+      </Route>
+
+      {/* tanod portal */}
+      <Route path="/tanod" element={<TanodPortal />}>
+        <Route index element={<TanodDashboard />} />
+      </Route>
+    </Routes>
+        )}
+      </RouteTransition>
+    </ToastProvider>
+  );
+}
