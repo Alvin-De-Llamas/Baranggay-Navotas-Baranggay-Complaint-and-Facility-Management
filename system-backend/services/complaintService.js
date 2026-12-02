@@ -1,0 +1,81 @@
+import { query } from "../config/db.js";
+import { HttpError } from "../utils/errors.js";
+import { refNo, nowHHMM, todayStr, TIME_RE } from "../utils/format.js";
+import { PHOTO_DIR, safePath } from "../middleware/upload.js";
+import { notify, notifyRole } from "./notificationService.js";
+
+export const CATEGORIES = ["Noise", "Garbage / sanitation", "Road or drainage", "Peace and order", "Other"];
+export const OUTCOMES = ["Resolved on site", "Needs follow-up", "Referred to authorities"];
+
+const SELECT = `SELECT c.*, u.name AS resident_name, t.name AS tanod_name
+  FROM complaints c JOIN users u ON u.id = c.user_id LEFT JOIN users t ON t.id = c.tanod_id`;
+
+const dto = (c) => ({
+  id: c.id,
+  reference: refNo("CMP", c.id),
+  category: c.category,
+  house: c.house,
+  description: c.description,
+  status: c.status,
+  resident: { id: c.user_id, name: c.resident_name },
+  tanod: c.tanod_id ? { id: c.tanod_id, name: c.tanod_name } : null,
+  dispatchStatus: c.dispatch_status,
+  hasPhoto: !!c.photo,
+  rejectReason: c.reject_reason,
+  createdAt: c.created_at,
+});
+
+// The tanod only sees his own dispatches, with the dispatch status as the status.
+const dispatchDto = (c) => ({
+  id: c.id,
+  reference: refNo("CMP", c.id),
+  category: c.category,
+  house: c.house,
+  description: c.description,
+  dispatchedAt: c.dispatched_at,
+  status: c.dispatch_status,
+  hasPhoto: !!c.photo,
+});
+
+async function getRow(id) {
+  const [row] = await query(SELECT + " WHERE c.id = ?", [id]);
+  if (!row) throw new HttpError(404, "Complaint not found.");
+  return row;
+}
+
+// ---------------- resident ----------------
+export async function create(user, body, file) {
+  const e = {};
+  const category = String(body.category ?? "");
+  const house = String(body.house ?? "").trim();
+  const description = String(body.description ?? "").trim();
+  if (!CATEGORIES.includes(category)) e.category = "Choose a category.";
+  if (!house) e.house = "Enter the house number.";
+  else if (house.length > 60) e.house = "House number is too long.";
+  if (description.length < 10) e.description = "Describe what happened (at least 10 characters).";
+  else if (description.length > 1000) e.description = "Description is too long (max 1000 characters).";
+  if (!file) e.photo = "Attach a photo as proof.";
+  if (Object.keys(e).length) throw new HttpError(400, "Please fix the highlighted fields.", e);
+
+  const r = await query(
+    "INSERT INTO complaints (user_id, category, house, description, photo, status) VALUES (?, ?, ?, ?, ?, 'Pending')",
+    [user.id, category, house, description, file.filename]
+  );
+  const ref = refNo("CMP", r.insertId);
+  await notifyRole("admin", "warning", "New complaint", `${ref} · ${category} at House no. ${house} needs evaluation.`);
+  await notify(user.id, "info", "Complaint received", `${ref} was sent to the barangay for evaluation.`);
+  return dto(await getRow(r.insertId));
+}
+
+export async function listMine(userId) {
+  return (await query(SELECT + " WHERE c.user_id = ? ORDER BY c.id DESC", [userId])).map(dto);
+}
+
+// owner, admin, or the tanod it was dispatched to
+export async function photoPath(id, user) {
+  const c = await getRow(id);
+  const allowed = user.role === "admin" || c.user_id === user.id || (user.role === "tanod" && c.tanod_id === user.id);
+  if (!allowed || !c.photo) throw new HttpError(404, "Photo not found.");
+  return safePath(PHOTO_DIR, c.photo);
+}
+

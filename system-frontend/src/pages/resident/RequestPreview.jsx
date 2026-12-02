@@ -13,6 +13,29 @@ const schedule = (s) => {
   return day(d) + (t ? " " + t12(t) : "");
 };
 
+function Photo({ id }) {
+  const [src, setSrc] = useState("");
+  const url = useRef(null);
+
+  useEffect(() => {
+    let alive = true;
+    api(`/complaints/${id}/photo`, { auth: true, raw: true })
+      .then(({ blob }) => {
+        if (!alive) return;
+        url.current = URL.createObjectURL(blob);
+        setSrc(url.current);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+      if (url.current) URL.revokeObjectURL(url.current);
+    };
+  }, [id]);
+
+  if (!src) return <div className="idimg" style={{ height: 120 }}>Loading photo...</div>;
+  return <img src={src} alt="Complaint proof" style={{ width: "100%", maxHeight: 220, objectFit: "cover", borderRadius: 12 }} />;
+}
+
 function reservationRows(r) {
   const rows = [
     ["Facility", r.facilityName],
@@ -27,6 +50,18 @@ function reservationRows(r) {
   return rows;
 }
 
+function complaintRows(r) {
+  const rows = [
+    ["Category", r.category],
+    ["House no.", r.house],
+    ["Description", r.description],
+    ["Assigned tanod", r.tanod?.name || "Not yet assigned"],
+  ];
+  if (r.rejectReason) rows.push(["Reject reason", r.rejectReason]);
+  rows.push(["Filed", fullDate(r.createdAt)]);
+  return rows;
+}
+
 export default function RequestPreview({ row, onClose }) {
   if (!row?.raw) return null;
   const r = row.raw;
@@ -36,7 +71,8 @@ export default function RequestPreview({ row, onClose }) {
     <Modal onClose={onClose} className="preview">
       <h3>{row.type} · {row.ref}</h3>
       <div style={{ margin: "6px 0 2px" }}><Pill status={row.status} /></div>
-      <KeyValue rows={reservationRows(r)} />
+      {!isReservation && r.hasPhoto && <Photo id={r.id} />}
+      <KeyValue rows={isReservation ? reservationRows(r) : complaintRows(r)} />
     </Modal>
   );
 }
