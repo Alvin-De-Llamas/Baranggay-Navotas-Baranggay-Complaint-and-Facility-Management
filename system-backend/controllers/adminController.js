@@ -20,6 +20,8 @@ export const approveReservation = async (req, res) => res.json(await reservation
 export const rejectReservation = async (req, res) => res.json(await reservations.reject(id(req), body(req).reason));
 export const scheduleReservation = async (req, res) => res.json(await reservations.schedule(id(req), body(req)));
 export const pickupReservation = async (req, res) => res.json(await reservations.pickedUp(id(req)));
+export const notifyReturn = async (req, res) => res.json(await reservations.notifyReturn(id(req)));
+export const returnReservation = async (req, res) => res.json(await reservations.returned(id(req)));
 
 
 

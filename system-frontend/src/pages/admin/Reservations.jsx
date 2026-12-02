@@ -59,6 +59,10 @@ export default function Reservations() {
     </>),
     Approved: <Bt onClick={() => setModal({ type: "schedule", id: r.id })}>Schedule pick-up</Bt>,
     Scheduled: <Bt onClick={() => run(r.id, "Marked as picked up", () => pickupReservation(r.id))}>Mark picked up</Bt>,
+    "Picked up": (<>
+      <Bt kind="ghost" onClick={() => run(r.id, "Return reminder sent", () => notifyReturnReservation(r.id))}>Notify return</Bt>
+      <Bt onClick={() => run(r.id, "Marked as returned", () => returnReservation(r.id))}>Mark returned</Bt>
+    </>),
   })[r.status];
 
   return (
