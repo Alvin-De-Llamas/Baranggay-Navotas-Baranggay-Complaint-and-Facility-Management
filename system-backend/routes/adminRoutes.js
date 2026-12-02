@@ -12,6 +12,9 @@ router.patch("/accounts/:id/approve", c.approveAccount);
 router.patch("/accounts/:id/reject", c.rejectAccount); // { reason }
 router.get("/accounts/:id/id-file", c.accountIdFile);
 
+router.get("/reservations", c.listReservations); // ?status=Pending,Approved
+router.patch("/reservations/:id/approve", c.approveReservation);
+router.patch("/reservations/:id/reject", c.rejectReservation); // { reason }
 
 
 
