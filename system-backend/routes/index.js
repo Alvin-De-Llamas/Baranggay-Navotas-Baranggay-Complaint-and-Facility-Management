@@ -1,5 +1,6 @@
 import { Router } from "express";
 import authRoutes from "./authRoutes.js";
+import reservationRoutes from "./reservationRoutes.js";
 import notificationRoutes from "./notificationRoutes.js";
 import adminRoutes from "./adminRoutes.js";
 import tanodRoutes from "./tanodRoutes.js";
@@ -14,6 +15,7 @@ router.get("/announcements", listAnnouncements);
 router.use("/auth", authRoutes);
 
 // need a login
+router.use("/reservations", requireAuth, reservationRoutes);
 router.use("/notifications", requireAuth, notificationRoutes);
 
 // need a login AND the right role
