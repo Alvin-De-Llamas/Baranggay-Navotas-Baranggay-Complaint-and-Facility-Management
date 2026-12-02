@@ -145,3 +145,14 @@ export function reject(id, reason) {
   return move(id, "Pending", "status = 'Rejected', reject_reason = ?", [why.slice(0, 255)], ["error", "Reservation rejected", why.slice(0, 255)]);
 }
 
+export function schedule(id, { date, time } = {}) {
+  const e = {};
+  if (!DATE_RE.test(date ?? "") || !isRealDate(date)) e.date = "Choose the pick-up date.";
+  else if (date < todayStr()) e.date = "The pick-up date cannot be in the past.";
+  if (!TIME_RE.test(time ?? "")) e.time = "Choose the pick-up time.";
+  if (Object.keys(e).length) throw new HttpError(400, "Please fix the highlighted fields.", e);
+  return move(id, "Approved", "status = 'Scheduled', scheduled_at = ?", [`${date} ${time}:00`], ["info", "Pick-up scheduled", `${date} ${time}`]);
+}
+
+export const pickedUp = (id) => move(id, "Scheduled", "status = 'Picked up'", [], null);
+

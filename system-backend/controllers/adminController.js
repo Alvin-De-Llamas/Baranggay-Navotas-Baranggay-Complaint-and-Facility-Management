@@ -18,6 +18,8 @@ export const accountIdFile = async (req, res) => res.sendFile(await accounts.idF
 export const listReservations = async (req, res) => res.json(await reservations.listAll(req.query.status));
 export const approveReservation = async (req, res) => res.json(await reservations.approve(id(req)));
 export const rejectReservation = async (req, res) => res.json(await reservations.reject(id(req), body(req).reason));
+export const scheduleReservation = async (req, res) => res.json(await reservations.schedule(id(req), body(req)));
+export const pickupReservation = async (req, res) => res.json(await reservations.pickedUp(id(req)));
 
 
 

@@ -11,6 +11,31 @@ import { useToast } from "../../hooks/useToast";
 const GROUPS = { Pending: ["Pending"], Active: ["Approved", "Scheduled", "Picked up"], Done: ["Returned", "Rejected"] };
 const REASONS = ["The facility is already booked", "The date is not available", "Incomplete details", "Other"];
 
+function ScheduleModal({ reservation, onClose, onSave }) {
+  const [date, setDate] = useState(reservation.date || "");
+  const [time, setTime] = useState("09:00");
+  const [error, setError] = useState("");
+  const save = () => {
+    if (!date || !time) { setError("Choose the pick-up date and time."); return; }
+    onSave(date, time);
+  };
+  return (
+    <Modal onClose={onClose}>
+      <h3>Schedule pick-up</h3>
+      <p className="sub">{reservation.fac} for {reservation.who}</p>
+      <div className="row2">
+        <div><label htmlFor="sd">Pick-up date</label><input id="sd" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></div>
+        <div><label htmlFor="stm">Time</label><input id="stm" type="time" value={time} onChange={(e) => setTime(e.target.value)} /></div>
+      </div>
+      {error && <div className="err" role="alert">{error}</div>}
+      <div className="acts" style={{ justifyContent: "flex-end", marginTop: 18 }}>
+        <button className="bt ghost" onClick={onClose}>Cancel</button>
+        <button className="bt" onClick={save}>Save schedule</button>
+      </div>
+    </Modal>
+  );
+}
+
 export default function Reservations() {
   const { rsv, approveReservation, rejectReservation, scheduleReservation, pickupReservation, notifyReturnReservation, returnReservation } = useOutletContext();
   const toast = useToast();
@@ -32,6 +57,8 @@ export default function Reservations() {
       <Bt kind="okb" onClick={() => run(r.id, "Reservation approved", () => approveReservation(r.id))}>Approve</Bt>
       <Bt kind="no" onClick={() => setModal({ type: "reject", id: r.id })}>Reject</Bt>
     </>),
+    Approved: <Bt onClick={() => setModal({ type: "schedule", id: r.id })}>Schedule pick-up</Bt>,
+    Scheduled: <Bt onClick={() => run(r.id, "Marked as picked up", () => pickupReservation(r.id))}>Mark picked up</Bt>,
   })[r.status];
 
   return (
@@ -56,6 +83,10 @@ export default function Reservations() {
       {modal?.type === "reject" && current && (
         <ReasonModal title="Reject reservation" options={REASONS} onClose={() => setModal(null)}
           onConfirm={async (reason) => { try { await rejectReservation(current.id, reason); setModal(null); toast.error("Reservation rejected", "The resident was notified"); } catch (e) { toast.error("Action failed", e.message); } }} />
+      )}
+      {modal?.type === "schedule" && current && (
+        <ScheduleModal reservation={current} onClose={() => setModal(null)}
+          onSave={async (date, time) => { try { await scheduleReservation(current.id, date, time); setModal(null); toast.success("Pick-up scheduled", `${current.ref} - ${date} ${time}`); } catch (e) { toast.error("Action failed", e.message); } }} />
       )}
     </section>
   );
